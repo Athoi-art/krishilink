@@ -22,7 +22,8 @@ class RuleError extends Exception {}
 
 function run_sql($con, $sql, $params = []) {
     $stmt = $con->prepare($sql);
-    $stmt->execute($params);
+    if ($params) $stmt->bind_param(str_repeat('s', count($params)), ...$params);
+    $stmt->execute();
     return $stmt;
 }
 
@@ -45,6 +46,14 @@ function in_transaction($con, $work) {
         $con->rollback();
         throw $e;
     }
+}
+
+// Write one row to audit_log. Call it inside the transaction that makes the change,
+// so a rejected change leaves no audit entry.
+function audit_entry($con, $user_id, $entity, $action, $new_value, $order_id = null, $lot_id = null) {
+    run_sql($con,
+        "INSERT INTO audit_log (user_id, order_id, lot_id, entity_name, action_type, new_value)
+         VALUES (?,?,?,?,?,?)", [$user_id, $order_id, $lot_id, $entity, $action, $new_value]);
 }
 
 function error_text($e) {
@@ -110,10 +119,10 @@ function warehouses_with_stock($con) {
          ORDER BY w.warehouse_id");
 }
 
-function transfer_stock($con, $lot_id, $from, $to, $qty) {
+function transfer_stock($con, $user_id, $lot_id, $from, $to, $qty) {
     if ($from === $to) throw new RuleError("Source and target warehouse must be different.");
 
-    in_transaction($con, function () use ($con, $lot_id, $from, $to, $qty) {
+    in_transaction($con, function () use ($con, $user_id, $lot_id, $from, $to, $qty) {
         $target = one_row($con, "SELECT warehouse_type FROM warehouse WHERE warehouse_id = ? FOR UPDATE", [$to]);
         $crop   = one_row($con,
             "SELECT c.crop_name, c.requires_cold_chain
@@ -138,6 +147,9 @@ function transfer_stock($con, $lot_id, $from, $to, $qty) {
         run_sql($con,
             "INSERT INTO transfer (lot_id, from_warehouse_id, to_warehouse_id, quantity, transfer_date, status)
              VALUES (?,?,?,?,NOW(),'completed')", [$lot_id, $from, $to, $qty]);
+        $transfer_id = $con->insert_id;
+        audit_entry($con, $user_id, 'transfer', 'INSERT',
+                    "Transfer #$transfer_id: " . kg($qty) . " of lot #$lot_id, warehouse #$from to #$to", null, $lot_id);
     });
 }
 
@@ -177,7 +189,7 @@ function save_price_rule($con, $user_id, $crop_id, $district_id, $price, $from) 
     });
 }
 
-// Unpaid balance per wholesaler: every order that is not Settled or Expired counts.
+// Unpaid balance per wholesaler: every order that is not Settled, Expired or Delivered counts.
 // Pass a user id to get only that user's wholesaler profile.
 function credit_rows($con, $user_id = null) {
     return all_rows($con,
@@ -185,7 +197,7 @@ function credit_rows($con, $user_id = null) {
                 COALESCE(SUM(oi.quantity * oi.unit_price),0) AS outstanding,
                 w.credit_limit - COALESCE(SUM(oi.quantity * oi.unit_price),0) AS available
          FROM wholesaler w
-         LEFT JOIN orders o ON o.wholesaler_id = w.wholesaler_id AND o.status NOT IN ('Settled','Expired')
+         LEFT JOIN orders o ON o.wholesaler_id = w.wholesaler_id AND o.status NOT IN ('Settled','Expired','Delivered')
          LEFT JOIN order_item oi ON oi.order_id = o.order_id " .
         ($user_id === null ? "" : "WHERE w.user_id = ? ") .
         "GROUP BY w.wholesaler_id, w.name, w.business_name, w.credit_limit
@@ -254,8 +266,8 @@ function place_order($con, $user_id, $district_id, $items) {
         }
 
         run_sql($con,
-            "INSERT INTO orders (wholesaler_id, district_id, reserved_until)
-             VALUES (?,?,DATE_ADD(NOW(), INTERVAL 24 HOUR))", [$w['wholesaler_id'], $district_id]);
+            "INSERT INTO orders (wholesaler_id, district_id, status, reserved_until)
+             VALUES (?,?,'Placed',DATE_ADD(NOW(), INTERVAL 24 HOUR))", [$w['wholesaler_id'], $district_id]);
         $order_id = $con->insert_id;
 
         foreach ($items as $i => $item) {
@@ -269,6 +281,8 @@ function place_order($con, $user_id, $district_id, $items) {
         run_sql($con,
             "INSERT INTO order_status_history (order_id, history_seq_no, changed_by, old_status, new_status, remarks)
              VALUES (?,1,?,NULL,'Placed','Order placed, stock reserved (FIFO)')", [$order_id, $user_id]);
+        audit_entry($con, $user_id, 'orders', 'INSERT',
+                    "Order placed: " . count($items) . " item(s), total " . number_format($total, 2), $order_id);
         return $order_id;
     });
 }

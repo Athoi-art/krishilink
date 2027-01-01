@@ -20,9 +20,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$errors) {
         try {
-            run_sql($con, "INSERT INTO warehouse (name, capacity, warehouse_type, district_id) VALUES (?,?,?,?)",
-                    [$name, $capacity, $type, $district]);
-            header("Location: warehouses.php?added=" . $con->insert_id);
+            $id = in_transaction($con, function () use ($con, $name, $capacity, $type, $district) {
+                run_sql($con, "INSERT INTO warehouse (name, capacity, warehouse_type, district_id) VALUES (?,?,?,?)",
+                        [$name, $capacity, $type, $district]);
+                $id = $con->insert_id;
+                audit_entry($con, current_user()['user_id'], 'warehouse', 'INSERT',
+                            "Warehouse #$id: $name, $type, " . kg($capacity));
+                return $id;
+            });
+            header("Location: warehouses.php?added=$id");
             exit;
         } catch (mysqli_sql_exception $e) {
             $errors[] = error_text($e);

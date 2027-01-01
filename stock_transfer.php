@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$errors) {
         try {
-            transfer_stock($con, $lot, $from, $to, $qty);
+            transfer_stock($con, current_user()['user_id'], $lot, $from, $to, $qty);
             header("Location: transfer_list.php?done=1");
             exit;
         } catch (RuleError | mysqli_sql_exception $e) {
