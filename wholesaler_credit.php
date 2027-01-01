@@ -51,7 +51,7 @@ member2_styles();
   <p class="err"><?= h($e) ?></p>
 <?php endforeach; ?>
 
-<p>Unpaid balance is the total of all orders that are not Settled or Expired. A new order must fit in the available credit.</p>
+<p>Unpaid balance is the total of all orders that are not Delivered, Settled or Expired. A new order must fit in the available credit.</p>
 
 <?php if (!$rows): ?>
   <p>No wholesaler found.</p>

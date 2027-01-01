@@ -27,7 +27,7 @@ foreach ($orders as $o) {
 $items = $allocations = $history = [];
 if ($order) {
     $items = all_rows($con,
-        "SELECT oi.item_seq_no, c.crop_name, oi.requested_grade, oi.quantity, oi.unit_price
+        "SELECT oi.item_seq_no, oi.crop_id, c.crop_name, oi.requested_grade, oi.quantity, oi.unit_price
          FROM order_item oi JOIN crop c ON c.crop_id = oi.crop_id
          WHERE oi.order_id = ? ORDER BY oi.item_seq_no", [$order_id]);
     foreach (all_rows($con,
@@ -78,7 +78,8 @@ member2_styles();
 
   <?php foreach ($items as $it):
       $lots = $allocations[$it['item_seq_no']] ?? [];
-      $sum  = array_sum(array_column($lots, 'allocated_qty')); ?>
+      $sum  = array_sum(array_column($lots, 'allocated_qty'));
+      $queue = fifo_lots($con, $it['crop_id'], $it['requested_grade']); ?>
     <h3>Item <?= $it['item_seq_no'] ?>: <?= h($it['crop_name']) ?>, grade <?= h($it['requested_grade']) ?></h3>
     <p><?= kg($it['quantity']) ?> ordered at <?= taka($it['unit_price']) ?> per kg, <?= kg($sum) ?> allocated.</p>
     <?php if ($lots): ?>
@@ -92,6 +93,26 @@ member2_styles();
           <td><?= h($a['intake_date']) ?></td>
           <td><?= h($a['warehouse_name']) ?></td>
           <td class="num"><?= kg($a['allocated_qty']) ?></td>
+        </tr>
+      <?php endforeach; ?>
+    </table>
+    </div>
+    <?php endif; ?>
+
+    <p>Approved lots still in stock for this crop and grade, in FIFO order:</p>
+    <?php if (!$queue): ?>
+      <p>None.</p>
+    <?php else: ?>
+    <div class="scroll">
+    <table>
+      <tr><th>Next</th><th>Lot</th><th>Intake date</th><th>Warehouse</th><th class="num">In stock</th></tr>
+      <?php foreach ($queue as $n => $l): ?>
+        <tr>
+          <td><?= $n + 1 ?></td>
+          <td>#<?= $l['lot_id'] ?></td>
+          <td><?= h($l['intake_date']) ?></td>
+          <td><?= h($l['warehouse_name']) ?></td>
+          <td class="num"><?= kg($l['quantity']) ?></td>
         </tr>
       <?php endforeach; ?>
     </table>
