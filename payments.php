@@ -8,13 +8,14 @@ require_role(['finance_officer', 'admin']);
 // [heading, message when no rows, SQL]
 $reports = [
     ["Payment records", "No payments recorded.",
-        "SELECT v.payment_id AS 'Payment ID', v.farmer_name AS 'Farmer', v.lot_id AS 'Lot',
-                p.payment_date AS 'Date', v.payout_method AS 'Method', v.gross_amount AS 'Gross',
-                v.commission AS 'Commission', v.transport_deduction AS 'Transport',
-                v.net_amount AS 'Net', v.transaction_ref AS 'Transaction Ref'
-         FROM v_farmer_payment v
-         JOIN farmer_payment p ON p.payment_id = v.payment_id
-         ORDER BY v.payment_id"],
+        "SELECT p.payment_id AS 'Payment ID', f.name AS 'Farmer', p.lot_id AS 'Lot',
+                p.payment_date AS 'Date', p.payout_method AS 'Method', p.gross_amount AS 'Gross',
+                p.commission AS 'Commission', p.transport_deduction AS 'Transport',
+                p.gross_amount - p.commission - p.transport_deduction AS 'Net',
+                p.transaction_ref AS 'Transaction Ref'
+         FROM farmer_payment p
+         JOIN farmer f ON f.farmer_id = p.farmer_id
+         ORDER BY p.payment_id"],
 
     ["Total net payment", "No payments recorded.",
         "SELECT COUNT(*) AS 'Payments',

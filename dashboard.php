@@ -20,6 +20,7 @@ $menus = [
         ['Order Allocation',        'allocations.php'],
         ['Price Rules',             'price_rules.php'],
         ['Wholesaler Credit',       'wholesaler_credit.php'],
+        ['Order Status',            'order_status.php'],
         ['Payments',                'payments.php'],
         ['Transport / Trips',       'transport.php'],
     ],
@@ -60,7 +61,6 @@ $menus = [
     ],
     'finance_officer' => [
         ['Payments',                'payments.php'],
-        ['Transport / Trips',       'transport.php'],
         ['Warehouses',              'warehouses.php'],
         ['Transfer List',           'transfer_list.php'],
         ['Orders',                  'orders.php'],
@@ -70,7 +70,7 @@ $menus = [
     ],
     'dispatcher' => [
         ['Transport / Trips',       'transport.php'],
-        ['Payments',                'payments.php'],
+        ['Order Status',            'order_status.php'],
         ['Warehouses',              'warehouses.php'],
         ['Transfer List',           'transfer_list.php'],
         ['Orders',                  'orders.php'],
