@@ -8,7 +8,7 @@ $u = current_user();
 
 $menus = [
     'admin' => [
-        ['Manage Users',            'manage_users.php'],
+        ['Manage Users',            'users.php'],   // GitHub file is users.php
         ['Audit Log',               'audit_log.php'],
         ['Farmer List',             'farmers.php'],
         ['Remaining Quotas',        'subsidy_quotas.php'],
@@ -20,6 +20,8 @@ $menus = [
         ['Order Allocation',        'allocations.php'],
         ['Price Rules',             'price_rules.php'],
         ['Wholesaler Credit',       'wholesaler_credit.php'],
+        ['Payments',                'payments.php'],
+        ['Transport / Trips',       'transport.php'],
     ],
     'collection_officer' => [
         ['Register New Farmer',     'farmer_add.php'],
@@ -57,7 +59,8 @@ $menus = [
         ['Wholesaler Credit',       'wholesaler_credit.php'],
     ],
     'finance_officer' => [
-        ['Payment (Member 3)', '#'],
+        ['Payments',                'payments.php'],
+        ['Transport / Trips',       'transport.php'],
         ['Warehouses',              'warehouses.php'],
         ['Transfer List',           'transfer_list.php'],
         ['Orders',                  'orders.php'],
@@ -66,7 +69,8 @@ $menus = [
         ['Wholesaler Credit',       'wholesaler_credit.php'],
     ],
     'dispatcher' => [
-        ['Trip (Member 3)', '#'],
+        ['Transport / Trips',       'transport.php'],
+        ['Payments',                'payments.php'],
         ['Warehouses',              'warehouses.php'],
         ['Transfer List',           'transfer_list.php'],
         ['Orders',                  'orders.php'],
